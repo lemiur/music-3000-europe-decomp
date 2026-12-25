@@ -1,0 +1,13 @@
+{
+  "compilers": "~/ps2-compilers",
+  "cc": "ee-gcc2.9-991111a/bin/ee-gcc",
+  "as": "ee-gcc2.9-991111a/ee/bin/as",
+  "cflags": "-O0 -g -G8 -fno-common",
+  "asflags": "-g -G8",
+  "optimised": "dj_supermixer.c envelope.c fft.c file.c griddraw.c humatune.c djsound.c soundfx.c spectrum.c soundplay.c video.c",
+  "optflags": "-O2",
+  "ownflags": "dj_supermixer.c=-O1",
+  "_nosmall": "these files were built with -G0 in place of -G8; see NOTES.md, 'The files without small data'",
+  "nosmall": "main.c sound.c dj_supermixer.c fft.c file.c humatune.c soundfx.c soundplay.c spectrum.c video.c",
+  "encoding": "cp850"
+}
