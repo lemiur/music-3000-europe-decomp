@@ -122,6 +122,10 @@ hh_flags() {                                                   # UNIT.c
 hh_cc() {                                                      # UNIT.c
   case "${optcc:+ $optimised }" in *" $1 "*) echo "$optcc";; *) echo "$cc";; esac
 }
+# "asflags" may have -al=/dev/null: the assembler makes a listing, and nobody keeps it. That isn't without effect. The assembler fills up the
+# R5900's short loops with nops, and without a listing it did so in one loop that isn't short (NOTES.md, "The listing").
+# SN's assembler is a Windows program. It finds /dev/null because the build's folder is on the Linux side; from a Windows drive it doesn't,
+# and prints the listing, but makes the same object.
 hh_asflags() {                                                 # UNIT.c
   case " $nosmall " in *" $1 "*) echo "${asflags/-G8/-G0}";; *) echo "$asflags";; esac
 }

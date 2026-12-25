@@ -3,8 +3,8 @@
 A byte-matching decompilation of **Music 3000**, PlayStation 2, SLES-51363: the successor of MTV Music Generator 2, by the same studio. The executable has full debug info, so types, names, source files and lines are the originals.
 83 of the 94 files with functions were built unoptimised, 10 with `-O2` and one with `-O1`.
 
-**Progress: 2,105 of 2,110 functions** of the game's own code compile to the original's bytes, 99.6% of 1,044,548 bytes, and 91 of the 94 files with functions are complete. Five optimised functions differ, in `envelope.c`,
-`griddraw.c` and `video.c`: `notes/open/` has the best version of each, with what differs.
+**Progress: 2,109 of 2,110 functions** of the game's own code compile to the original's bytes, 99.95% of 1,044,548 bytes, and 93 of the 94 files with functions are complete. The last function, `envelope_process_track` in `envelope.c`,
+differs in 12 of its 129 instructions, by two registers: `notes/open/` has the best version, with what was tried.
 
 NOTES.md says what the code revealed, how the compiler was found, and what is still open.
 
@@ -57,7 +57,7 @@ the same static variables. It must also pass the [match] rules (`rules`); until 
 | | |
 |---|---|
 | Compiler, assembler | Sony `ee-gcc 2.9-991111a`, C, without any workaround |
-| Flags | `-O0 -g -G8 -fno-common`; assembler `-g -G8` |
+| Flags | `-O0 -g -G8 -fno-common`; assembler `-g -G8 -al=/dev/null` |
 | `-O1` in place of `-O0` | dj_supermixer |
 | `-O2` in place of `-O0` | envelope, fft, file, griddraw, humatune, djsound, soundfx, spectrum, soundplay, video |
 | `-G0` in place of `-G8` | main, sound, dj_supermixer, fft, file, humatune, soundfx, soundplay, spectrum, video |
@@ -74,7 +74,7 @@ NOTES.md has the evidence.
 | `config/` | the compiler settings, and generated lists of functions, variables and symbols |
 | `tools/` | extraction, build, comparison, drafts and the rule checker. `tools/game.h` and the top of `tools/stabs.py` have what is particular to this game |
 | `docs/idioms.md` | which C gives which instructions |
-| `notes/open/` | functions that don't match, with what was tried |
+| `notes/open/` | the function that doesn't match, with what is known about it |
 | `NOTES.md`, `AGENTS.md` | what is known and open; the source rules |
 
 ## Is the comparison to be trusted?

@@ -205,6 +205,83 @@ int process_row_column_at_cursor(GRID *grid, int cursor_x, int cursor_y, int *ro
 
 /*
 ================
+process_grid_selection
+
+Places the sprite of the marked area
+================
+*/
+void process_grid_selection(GRID *grid)
+{
+    int x0;
+    int y0;
+    int x1;
+    int y1;
+    int w;
+    int h;
+    int maxx;
+    int maxy;
+    // These two leave no record, but the original keeps the grid's corner in registers for the comparisons below
+    int minx;    // our name
+    int miny;    // our name
+
+    if (grid->selection.selection_mode == 1) {
+        w = grid->columns[0].w + grid->columns[0].spacing;
+        h = grid->rows[0].h + grid->rows[0].spacing;
+
+        if (grid == get_riff_grid() && *grid->pVScroll) {
+            x0 = (95 - grid->selection.column_start) * w - grid->x_pos;
+            x1 = (95 - grid->selection.column_end) * w - grid->x_pos;
+        } else {
+            x0 = grid->selection.column_start * w - grid->x_pos;
+            x1 = grid->selection.column_end * w - grid->x_pos;
+        }
+        y0 = grid->selection.row_start * h - grid->y_pos;
+        y1 = grid->selection.row_end * h - grid->y_pos;
+
+        if (x0 > x1) {
+            SWAP(x0, x1);
+        }
+        if (y0 > y1) {
+            SWAP(y0, y1);
+        }
+        if (*grid->pVScroll) {
+            SWAP(x0, y0);
+            SWAP(x1, y1);
+            SWAP(w, h);
+        }
+
+        x1 += w;
+        y1 += h;
+        x0 += grid->x;
+        x1 += grid->x;
+        y0 += grid->y;
+        y1 += grid->y;
+
+        minx = grid->x;
+        miny = grid->y;
+        maxx = grid->x + grid->w;
+        maxy = grid->y + grid->h;
+        x0 = x0 < minx ? minx : x0 > maxx ? maxx : x0;
+        x1 = x1 < minx ? minx : x1 > maxx ? maxx : x1;
+        y0 = y0 < miny ? miny : y0 > maxy ? maxy : y0;
+        y1 = y1 < miny ? miny : y1 > maxy ? maxy : y1;
+
+        grid->selection.sprite->sprite_set->sprite_list[0].xyz1.x = (x0 << 4) + 27648;
+        grid->selection.sprite->sprite_set->sprite_list[0].xyz1.y = (y0 << 4) + 28672;
+        grid->selection.sprite->sprite_set->sprite_list[0].xyz2.x = (x1 << 4) + 27648;
+        grid->selection.sprite->sprite_set->sprite_list[0].xyz2.y = (y1 << 4) + 28672;
+        grid->selection.sprite->sprite_set->sprite_list[0].xyz1.z = grid->default_z_value + 8;
+        grid->selection.sprite->sprite_set->sprite_list[0].xyz2.z = grid->default_z_value + 8;
+        grid->selection.sprite->sprite_set->sprite_list[0].rgb.r = 128;
+        grid->selection.sprite->sprite_set->sprite_list[0].rgb.g = 128;
+        grid->selection.sprite->sprite_set->sprite_list[0].rgb.b = 128;
+        grid->selection.sprite->sprite_set->sprite_list[0].rgb.a = 255;
+        grid->selection.sprite->nr_sprites = 1;
+    }
+}
+
+/*
+================
 update_grid_sprites
 
 Makes the sprites of the visible cells, the background, the play line and the marked area
@@ -750,6 +827,87 @@ update_grid
 inline void update_grid(GRID *grid)
 {
     grid->changed = 1;
+}
+
+/*
+================
+snap_grid_to_cell
+
+After scrolling, moves the grid on until a whole cell is at its edge
+================
+*/
+void snap_grid_to_cell(GRID *grid)
+{
+    int i;
+    int x;
+    int y;
+
+    x = 0;
+    y = 0;
+    if (grid->snap_x_on && grid->x_pos != grid->snap_to_x) {
+        x = 0;
+        for (i = 0; i < grid->nr_columns; i++) {
+            if (grid->x_pos == x) {
+                break;
+            }
+            if (x < grid->x_pos && x + grid->columns[i].w > grid->x_pos) {
+                if (grid->last_x_scroll > 0) {
+                    if (grid->snap_x_on) {
+                        grid->snap_to_x = x + grid->columns[i].w + grid->columns[i].spacing;
+                    }
+                    break;
+                } else if (grid->last_x_scroll < 0) {
+                    if (grid->snap_x_on) {
+                        grid->snap_to_x = x;
+                    }
+                    break;
+                }
+            }
+            x = x + grid->columns[i].w + grid->columns[i].spacing;
+        }
+    }
+
+    if (grid->snap_y_on && grid->y_pos != grid->snap_to_y) {
+        y = 0;
+        for (i = 0; i < grid->nr_rows; i++) {
+            if (grid->y_pos == y) {
+                break;
+            }
+            if (y < grid->y_pos && y + grid->rows[i].h > grid->y_pos) {
+                if (grid->last_y_scroll > 0) {
+                    if (grid->snap_y_on) {
+                        grid->snap_to_y = y + grid->rows[i].h + grid->rows[i].spacing;
+                    }
+                    break;
+                } else if (grid->last_y_scroll < 0) {
+                    if (grid->snap_y_on) {
+                        grid->snap_to_y = y;
+                    }
+                    break;
+                }
+            }
+            y = y + grid->rows[i].h + grid->rows[i].spacing;
+        }
+    }
+
+    if (grid->snap_x_on && grid->x_pos < grid->snap_to_x) {
+        grid->x_pos++;
+        grid->changed = 1;
+    }
+    if (grid->snap_x_on && grid->x_pos > grid->snap_to_x) {
+        grid->x_pos--;
+        grid->changed = 1;
+    }
+    if (grid->snap_y_on && grid->y_pos < grid->snap_to_y) {
+        grid->y_pos++;
+        grid->changed = 1;
+    }
+    if (grid->snap_y_on && grid->y_pos > grid->snap_to_y) {
+        grid->y_pos--;
+        grid->changed = 1;
+    }
+
+    update_grid_sprites(grid, -1, -1);
 }
 
 /*

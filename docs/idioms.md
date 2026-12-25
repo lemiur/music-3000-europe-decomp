@@ -29,7 +29,8 @@ original.
 | a table's address + n * 96 - 96 | `t[n - 1]` |
 | `mult1` | `mult` in the second unit: the compiler chooses it by itself |
 | `CONSTANTS`: an address where yours has the next table | the table of pointers is `const` itself: `T *const p[] = ...`, not `const T *p[]` |
-| `CONSTANTS`: zeros in front of a table | it has an alignment: 16 for GIF tags, 64 for g_SinCosTable. Only seen once all functions of a file are there |
+| `CONSTANTS`: zeros in front of a table | it has an alignment, such as 16 for GIF tags. Only seen once all functions of a file are there |
+| `CONSTANTS`: bytes missing between two files | the alignment of the second file's constants, which is the greatest of its tables: 128 for g_SinCosTable. video_vu.c's start at 0x4A3980, those of the file before end at 0x4A3911, and 64 would give 0x4A3940. Only seen once all files are complete |
 
 ## Found in Super Puzzle Bobble (2026-12-24)
 
@@ -140,6 +141,11 @@ Ten files have `-O2`, dj_supermixer.c has `-O1`. The debug info lists most local
 | `(y + r * t + 2) + t` in this order | `y + r * t + (t - 2) + 4`: write what the numbers mean (offset 4, height t - 2). Every form with a plain `+ 2 + t` failed |
 | `a = 0.0f; b = 0.0f;` / `a = b = 0.0f;` | `sw zero` / `mtc1` |
 | a chain of constants, or-ed in several steps | some came from locals: literals alone are folded into one |
+| a member stays in one register through several comparisons, where yours has copies of it | a local, set just before: `minx = grid->x;`, then `x0 < minx ? minx : ...` (process_grid_selection) |
+| the same instructions with other registers, and a loop's counter starts with a `move` from another register that is 0 | the value is set twice: `x = 0;` at the top, and again in front of the loop (snap_grid_to_cell) |
+| `p + 4` has a register of its own next to p, and is counted up on the ways back to the heads of both loops | the loops' limits stand in locals, `int mbx = 20; int mby = 15;`, and the call behind the loops is followed by `p += 4;` like the others. It takes both (setLoadImageTagsGeneral) |
+| two values that belong together are worked out in turns | a statement for each step: `iU1 = iU + w; iU0 = iU << 4; iU1 <<= 4;` (FX_MoveRG2BA). `iU1 = (iU + w) << 4;` gives the same here; it is SN's compiler, in Funkmaster Flex, that tells them apart |
+| the original's debug info doesn't list a local that yours lists, with the same instructions | another type: a `short` that comes from a member leaves no record, an `int` does (envelope_process_track) |
 | `lb` for a parameter on the stack that the debug info calls int | it is a `char` (NARROW in `tools/extract.py`) |
 | `memcpy` that begins with `or; andi 7` and has two loops | a structure of more than 64 bytes. An assignment gives one loop |
 
@@ -153,10 +159,11 @@ Ten files have `-O2`, dj_supermixer.c has `-O1`. The debug info lists most local
 | the loop counts down | without calls in it the compiler turns `for (i = 0; i < n; i++)` round itself; with calls the source does it |
 | a store never stands in the delay slot of the jump behind it, or a global is loaded twice without a store in between | the global is `volatile` |
 | no tail call at the end / tail calls | `if (n <= 0) { return; }` at the top / `if (n > 0) { ... }` around everything |
+| the last thing is a `jal`, and the function returns behind it; yours leaves by a `j` | a statement stands behind the call: the last `p += 4;` of a chain, though nothing reads it (setLoadImageTagsGeneral) |
 | `*to++` in all arms, one `addiu` behind them | the same: the compiler joins them |
 | `$v0` is free right behind a call | the function returns nothing |
 | functions in another order | `inline` functions come out at the end of the file |
-| 4 `nop` more before a jump back, in a loop that isn't short | the assembler, not the source (Load_Video_Library_Riff) |
+| 4 `nop` more before a jump back, in a loop that isn't short | not the source: the original's assembler made a listing, `-al` (Load_Video_Library_Riff) |
 
 ### -O1
 

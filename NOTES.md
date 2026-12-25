@@ -1,22 +1,31 @@
 # Notes
 
-## Status, 2026-12-24
+## Status, 2026-12-25
 
 | | Functions | Bytes |
 |---|---|---|
-| Finished, in `src/` | **2,105 of 2,110**, 99.8% | 1,040,312 of 1,044,548, 99.59% |
-| Differ | 5 | 4,236 |
+| Finished, in `src/` | **2,109 of 2,110** | 1,044,032 of 1,044,548, **99.95%** |
+| Differs: envelope_process_track | 1 | 516 |
 
-- All 95 files stand in `src/`. 91 of the 94 with functions are complete; envelope.c, griddraw.c and video.c lack the five functions listed below. Their best versions stand in `notes/open/NAME.c`, each with what differs and what was tried.
-- `compare.py`, `rules` (0 [match] findings), `build.py --types` and the self-tests all exit with 0.
-- All of this was repeated in a clean copy that was set up from nothing. Planted mistakes in the finished source: 1,551 that compile, 6 unnoticed, none of which changes the code: `while (2)` for `while (1)` (twice), another name of the same size
-  inside `sizeof()` (twice), a local array of 3 in place of 2, which the stack's alignment hides, and `<= 0` for `< 0` in an absolute value.
+- All 95 files stand in `src/`. 93 of the 94 with functions are complete; envelope.c lacks envelope_process_track, whose best version stands in `notes/open/`.
+- `compare.py`, `rules` (0 [match] findings) and `build.py --types` all exit with 0.
+- All of this was repeated in a clean copy that was set up from nothing. Planted mistakes in the finished source (2026-12-24): 1,551 that compile, 6 unnoticed, none of which changes the code: `while (2)` for `while (1)` (twice), another name of the
+  same size inside `sizeof()` (twice), a local array of 3 in place of 2, which the stack's alignment hides, and `<= 0` for `< 0` in an absolute value. In griddraw.c and video.c, once they were complete: 202, all noticed.
+- `compare.py` looks for bytes missing between the constants of two files only when all files are complete. With envelope.c left out of that condition, nothing is missing between any two (2026-12-25).
+
+## Two more judgements
+
+1. The assembler makes a listing: `-al=/dev/null` in "asflags". See "The listing".
+2. The last `p += 4;` of setLoadImageTagsGeneral (video.c), whose result nothing reads.
+   - The original calls setDMAscTag at the end (`jal`, 0x1C53C4) and then returns. Without the statement the compiler leaves the function by a jump to setDMAscTag (`j`), and 97 of 137 instructions differ.
+   - It is this statement and not just any: with `p++;`, `i = 0;` or `__asm__("")` in its place 53 of 138 differ, because p + 4 then has no register of its own. All ten calls before it are followed by `p += 4;`, too.
+   - Funkmaster Flex, the same game from SN's compiler, doesn't show it: there the function matches with it and without it, so its source doesn't have it.
 
 ## Judgements
 
 What was accepted in `src/` on 2026-12-24, and why. AGENTS.md has the rules.
 
-1. The nine macros of the next section, for 116 functions. One of them, sample_edit_button_click, also needs the next entry.
+1. The nine macros of the next section, for 116 functions (117 since process_grid_selection matches). One of them, sample_edit_button_click, also needs the next entry.
 2. A plain `do { } while (0)` in sample_edit_button_click, twice. Both jumps stand at its end (0x180130 and 0x180138, 0x1803E4 and 0x1803EC), in the cases SAMPLE_FUNCTION_ZOOMIN and ZOOMOUT, and a `break` leaves it.
 3. The texts are cp850, and dj_supermixer.c has `-O1` (see "The optimised files"). The accents of the messages only come out right with cp850.
 4. The odd forms in `src/`:
@@ -38,11 +47,11 @@ Their names are ours, except `tolower` and `isupper`, which are newlib's and sta
 | `WAIT_COP0()` | 8 | 8 | five `nop`, `bc0f` back to them, `nop`, `nop`: waits for the DMA channels chosen in D_PCR |
 | `BREAK()` | 6 | 11 | `break 0` alone |
 | `SYNC()` | 6 | 8 | `sync.l` |
-| `SWAP(a, b)` | 3 | 7 | three `xor`, then both jumps. process_grid_selection, which is open, has it too |
+| `SWAP(a, b)` | 4 | 12 | three `xor`, then both jumps |
 | `tolower(c)`, with `isupper(c)` | 1 | 1 | newlib's ctype.h with `_ctype_`. The game's calls elsewhere go to the functions |
 | `DEBUG_ONLY()` | 1 | 14 | both jumps and nothing else: a message that the release doesn't have |
 
-- Some functions need several, so the column adds up to more than 116.
+- Some functions need several, so the column adds up to more than 117.
 - The 65 `break 0` of the original are the 54 of ASSERT and the 11 of BREAK, function by function.
 - **WAIT_COP0 was no macro in the original.** In all 8 places its last `nop` has a line of its own, one below the rest, so it was written out as two statements. `match -l` says so. The macro is ours, for the reader.
 
@@ -54,17 +63,9 @@ More expressions repeat so often that the original probably had macros. They are
 - Sony's SCE_GS_SET_... and the GIF tags; `((sceGsTex0 *) &...GsTex0)->` in texture.c; the wait for the IPU in video.c (9 places); the wait for sceMcSync in memcard.c.
 - tutorial.c: the message with the line number and nextstep() (about 130 places), and the endless loop with "PROGRAM ERROR".
 
-## Functions that differ
+## The function that differs
 
-| Function | Difference |
-|---|---|
-| Load_Video_Library_Riff (video.c) | none in the 518 instructions; the assembler adds 4 `nop` before one jump back. Where it does so depends on the length of the text before it |
-| envelope_process_track (envelope.c) | 12 of 129, all by their register |
-| process_grid_selection (griddraw.c) | 18 of 142: two copies where the original has one register |
-| snap_grid_to_cell (griddraw.c) | 26 of 137, all by their register |
-| setLoadImageTagsGeneral (video.c) | 88 of 135: how a pointer is counted up in the inner loop |
-
-All five are optimised functions. Their files say what was tried.
+envelope_process_track (envelope.c, `-O2`): 12 of 129 instructions, all because pos and lowval have each other's register. `notes/open/envelope_process_track.c` says why the compiler exchanges them, and what the original must have had there.
 
 ## The program
 
@@ -76,8 +77,7 @@ All five are optimised functions. Their files say what was tried.
 ## The compiler
 
 The debug info has the text `GNU as v2.9-ee-991111b`. That is no release of Sony's compiler: it is the GNU assembler (`as.exe`) that SN Systems ships with its own compiler, in 2.95.2-273a, 2.95.3-114 and 2.95.3-136 alike. So the
-original was compiled with Sony's compiler and assembled with SN's program. Sony's assembler of 991111a gives the same 2,105 functions as that one, tried in a copy on 2026-12-25, and the 4 extra `nop` of Load_Video_Library_Riff stay with
-both. This project uses Sony's.
+original was compiled with Sony's compiler and assembled with SN's program. Sony's assembler of 991111a gives the same 2,109 functions as that one, tried in a copy on 2026-12-25. This project uses Sony's.
 
 The same drafts (1,779 functions), compiled with each release of the compiler that is at hand:
 
@@ -90,6 +90,16 @@ The same drafts (1,779 functions), compiled with each release of the compiler th
 | 2.9-990721 | 1,381 | 77 lost |
 
 So 991111a is used, for compiler and assembler.
+
+### The listing
+
+The assembler gets `-al=/dev/null`: it makes a listing, which nobody keeps.
+
+- **What shows it:** Load_Video_Library_Riff (video.c). The original has 518 instructions. Without a listing the assembler adds four `nop` to them, before the jump back that belongs to `Video_out_of_memory_Reason = 2` (+0x40C), as it does for a very
+  short loop of the R5900. This loop has 20 instructions; the assembler counts wrongly, depending on where its buffer for the text ends. With a listing it doesn't add them, and the function matches. The compiler's output is the same both times.
+- SN's assembler does the same as Sony's, without a listing and with it.
+- **Limits:** only this one function shows it. No other changes its verdict, neither here nor in Funkmaster Flex. Why the original's build made a listing isn't known, nor with which options: `-aln` and `-as` do the same as `-al`.
+- Two other things would keep the `nop` away: 961 to 963 instructions more in front of the function, but all functions of video.c match, so there are none; and an alignment in front of the jump's target, which the compiler doesn't write there.
 
 ### The optimised files
 
@@ -132,7 +142,7 @@ Their short texts are in `.rodata`, which says the same. In the drafts of main.c
 
 - `tools/extract.py`: VOLATILE_GLOBALS; POINTER_ARGS, the parameters of two function pointer types that are called with floats; OLD_STYLE for PS_stop_riff_edit_play, which humatune.c passes a 0 that it doesn't take;
   NARROW for the last parameter of create_equalizer, which is read as a signed byte.
-- `config/toolchain.json`: `encoding` is cp850; `ownflags` is new (also in `build.py`, `cc.sh` and `match.c`).
+- `config/toolchain.json`: `encoding` is cp850; `asflags` has `-al=/dev/null` (2026-12-25, see "The listing"); `ownflags` is new (also in `build.py`, `cc.sh` and `match.c`).
 - `config/game.json`: `aligned` gives sceGifTag its 16 bytes, as Sony's libgifpk.h does. The constants of texture.c show it, and two alignments in other types explain themselves by it.
 - `include/library.h`: scePrintf returns nothing. FileCDSector only matches that way.
 - `tools/rules.c`: `break 0` counts as an instruction that C can't give (the compiler writes `break 7` itself, behind a division), and `is_once_loop` lists sample_edit_button_click.
@@ -142,7 +152,7 @@ Their short texts are in `.rodata`, which says the same. In the drafts of main.c
 
 ## Notes of `match` that stay
 
-`match -l` counts 882 `structure:` notes in 310 matching functions. 90 are in optimised files, whose line records don't say much. Eight are the wait written out (see "The macros"). Nearly all of the others say that the original had one more block or closing brace, or a
+`match -l` counts 889 `structure:` notes in 313 matching functions. 97 are in optimised files, whose line records don't say much. Eight are the wait written out (see "The macros"). Nearly all of the others say that the original had one more block or closing brace, or a
 declaration that left nothing: the places of messages and macros that the release doesn't have. Six are of another kind (movie.c, trackedit.c, tutorial.c, vid_fxproc.c, vid_track.c, and the assembly of sound.c), and none shows another structure of the code.
 
 ## The studio's mistakes
@@ -155,7 +165,7 @@ They are marked `BUG:` in the source. Some that matter for a port:
 
 ## Names that aren't recorded
 
-58 locals in the optimised files have names of ours, because the debug info doesn't list them: the compiler kept no place for them. Each is marked `// our name` in the source. The names of all other functions, parameters, variables, types and members are recorded.
+62 locals in the optimised files have names of ours, because the debug info doesn't list them: the compiler kept no place for them. Each is marked `// our name` in the source. The names of all other functions, parameters, variables, types and members are recorded.
 
 ## Not checked
 
