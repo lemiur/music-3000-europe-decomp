@@ -75,7 +75,11 @@ All five are optimised functions. Their files say what was tried.
 
 ## The compiler
 
-The file has the text `GNU as v2.9-ee-991111b`, from its assembler. No release "b" is at hand. The same drafts (1,779 functions), compiled with each release that is:
+The debug info has the text `GNU as v2.9-ee-991111b`. That is no release of Sony's compiler: it is the GNU assembler (`as.exe`) that SN Systems ships with its own compiler, in 2.95.2-273a, 2.95.3-114 and 2.95.3-136 alike. So the
+original was compiled with Sony's compiler and assembled with SN's program. Sony's assembler of 991111a gives the same 2,105 functions as that one, tried in a copy on 2026-12-25, and the 4 extra `nop` of Load_Video_Library_Riff stay with
+both. This project uses Sony's.
+
+The same drafts (1,779 functions), compiled with each release of the compiler that is at hand:
 
 | Release | Functions that match | Against 991111-01 |
 |---|---|---|
@@ -85,7 +89,7 @@ The file has the text `GNU as v2.9-ee-991111b`, from its assembler. No release "
 | 2.9-991111 | 1,432 | 26 lost |
 | 2.9-990721 | 1,381 | 77 lost |
 
-So 991111a is used, for compiler and assembler. If something can't be matched with it, "b" may be the reason, but that needs the instructions as evidence.
+So 991111a is used, for compiler and assembler.
 
 ### The optimised files
 
